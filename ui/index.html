@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>researchAI</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #f9fafb;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  color: #111827;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: #fff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.sidebar-header {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.3px;
+}
+
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  background: #6366f1;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.icon-btn:hover { background: #f3f4f6; color: #111827; }
+
+.search-wrap { padding: 12px 12px 4px; }
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #f9fafb;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 10px center;
+  outline: none;
+  color: #374151;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.search-input:focus { border-color: #6366f1; background-color: #fff; }
+.search-input::placeholder { color: #9ca3af; }
+
+.conv-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px 8px;
+}
+.conv-list::-webkit-scrollbar { width: 4px; }
+.conv-list::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  padding: 10px 8px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.conv-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.conv-item:hover { background: #f3f4f6; }
+.conv-item.active { background: #ede9fe; }
+
+.conv-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.conv-info { flex: 1; min-width: 0; }
+
+.conv-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conv-preview {
+  font-size: 12px;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.conv-time {
+  font-size: 11px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  padding: 10px 12px 14px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.delete-btn {
+  width: 100%;
+  padding: 9px 12px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s, color 0.15s;
+}
+.delete-btn:hover { background: #fef2f2; color: #ef4444; }
+
+/* ── Main ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: #fff;
+}
+
+.chat-header {
+  padding: 15px 24px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.chat-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 14px;
+  color: #9ca3af;
+  user-select: none;
+}
+.empty-state svg { opacity: 0.35; }
+.empty-state p { font-size: 15px; }
+
+/* Message rows */
+.msg-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.msg-row.user { flex-direction: row-reverse; }
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.avatar.ai  { background: #6366f1; }
+.avatar.user { background: #e5e7eb; }
+
+.msg-body { max-width: 68%; }
+
+.bubble {
+  padding: 12px 15px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+.msg-row.ai .bubble {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 2px 12px 12px 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.msg-row.user .bubble {
+  background: #ede9fe;
+  border-radius: 12px 2px 12px 12px;
+}
+
+/* Markdown inside bubble */
+.bubble h1 { font-size: 18px; margin: 10px 0 6px; }
+.bubble h2 { font-size: 16px; margin: 10px 0 4px; }
+.bubble h3 { font-size: 14px; margin: 8px 0 4px; font-weight: 600; }
+.bubble p  { margin: 4px 0; }
+.bubble ul, .bubble ol { padding-left: 20px; margin: 6px 0; }
+.bubble li { margin: 2px 0; }
+.bubble strong { font-weight: 600; }
+.bubble em { font-style: italic; }
+.bubble code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; font-family: 'Menlo', monospace; }
+.bubble pre { background: #f3f4f6; padding: 10px 12px; border-radius: 6px; overflow-x: auto; margin: 8px 0; }
+.bubble pre code { background: none; padding: 0; font-size: 12.5px; }
+.bubble hr { border: none; border-top: 1px solid #e5e7eb; margin: 10px 0; }
+.bubble blockquote { border-left: 3px solid #6366f1; padding-left: 10px; color: #6b7280; margin: 6px 0; }
+
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 0 2px;
+}
+.msg-row.user .msg-meta { justify-content: flex-end; }
+
+.msg-time { font-size: 11px; color: #9ca3af; }
+
+.msg-actions { display: flex; gap: 2px; }
+
+.action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 3px 4px;
+  border-radius: 4px;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  transition: color 0.1s, background 0.1s;
+}
+.action-btn:hover { color: #6366f1; background: #f3f4f6; }
+
+/* Status indicator */
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #6b7280;
+  font-size: 13px;
+  padding: 2px 0;
+}
+.spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Input area ── */
+.input-area {
+  padding: 14px 24px 20px;
+  border-top: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.input-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 8px 8px 8px 10px;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.input-bar:focus-within {
+  border-color: #6366f1;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
+}
+
+.upload-pdf-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #374151;
+  white-space: nowrap;
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-bottom: 1px;
+  transition: border-color 0.15s, color 0.15s;
+}
+.upload-pdf-btn:hover { border-color: #6366f1; color: #6366f1; }
+
+#pdf-input { display: none; }
+
+.text-input {
+  flex: 1;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 14px;
+  color: #111827;
+  resize: none;
+  line-height: 1.5;
+  min-height: 24px;
+  max-height: 130px;
+  padding: 4px 0;
+  font-family: inherit;
+}
+.text-input::placeholder { color: #9ca3af; }
+
+.send-btn {
+  width: 34px;
+  height: 34px;
+  background: #4f46e5;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  align-self: flex-end;
+  transition: background 0.15s, transform 0.1s;
+}
+.send-btn:hover:not(:disabled) { background: #4338ca; transform: scale(1.04); }
+.send-btn:disabled { background: #c7d2fe; cursor: not-allowed; transform: none; }
+
+.pdf-status {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #6366f1;
+  padding-left: 2px;
+  min-height: 16px;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon">
+        <!-- brain icon -->
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.14"/>
+          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.14"/>
+        </svg>
+      </div>
+      <span>researchAI</span>
+    </div>
+    <button class="icon-btn" onclick="newConversation()" title="New conversation">
+      <!-- pencil/edit icon -->
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="search-wrap">
+    <input class="search-input" type="text" placeholder="Search conversations"
+      oninput="filterConversations(this.value)">
+  </div>
+
+  <div class="conv-list" id="conv-list"></div>
+
+  <div class="sidebar-footer">
+    <button class="delete-btn" onclick="deleteAll()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6M14 11v6"/>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+      </svg>
+      Delete all conversations
+    </button>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<main class="main">
+  <div class="chat-header">
+    <span class="chat-title" id="chat-title">New Conversation</span>
+    <button class="icon-btn" title="Options">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="5" r="1" fill="currentColor"/>
+        <circle cx="12" cy="12" r="1" fill="currentColor"/>
+        <circle cx="12" cy="19" r="1" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="empty-state" id="empty-state">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.5">
+        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.14"/>
+        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.14"/>
+      </svg>
+      <p>Ask anything to start your research</p>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-bar">
+      <input type="file" id="pdf-input" accept=".pdf" onchange="uploadPDF(this)">
+      <button class="upload-pdf-btn" onclick="document.getElementById('pdf-input').click()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+        </svg>
+        Upload PDF
+      </button>
+      <textarea class="text-input" id="text-input" rows="1"
+        placeholder="Type your message..."
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="pdf-status" id="pdf-status"></div>
+  </div>
+</main>
+
+<script>
+marked.setOptions({ breaks: true, gfm: true });
+
+const _renderer = new marked.Renderer();
+// marked v5+ passes a token object; older versions pass (href, title, text)
+_renderer.link = function(token) {
+  const href  = typeof token === 'object' ? token.href  : token;
+  const title = typeof token === 'object' ? token.title : arguments[1];
+  const text  = typeof token === 'object' ? token.text  : arguments[2];
+  const t = title ? ` title="${title}"` : '';
+  return `<a href="${href}"${t} target="_blank" rel="noopener noreferrer">${text}</a>`;
+};
+marked.setOptions({ renderer: _renderer });
+
+// ── State ──────────────────────────────────────────────────────────────────
+let conversations = [];
+let activeId = null;
+let busy = false;
+
+const COLORS = ['#6366f1','#0d9488','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4'];
+
+function avatarColor(id) {
+  let h = 0;
+  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) & 0xffffffff;
+  return COLORS[Math.abs(h) % COLORS.length];
+}
+
+function fmtTime(iso) {
+  const d = new Date(iso), now = new Date();
+  const diff = (now - d) / 1000;
+  if (diff < 60)    return 'just now';
+  if (diff < 3600)  return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (diff < 604800)return Math.floor(diff / 86400) + 'd ago';
+  return d.toLocaleDateString();
+}
+
+function msgTime(iso) {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Sidebar ────────────────────────────────────────────────────────────────
+function groupConversations(list) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const week  = new Date(today); week.setDate(week.getDate() - 7);
+  const groups = { 'Today': [], 'Previous 7 Days': [], 'Older': [] };
+  for (const c of list) {
+    const d = new Date(c.created_at);
+    if (d >= today)      groups['Today'].push(c);
+    else if (d >= week)  groups['Previous 7 Days'].push(c);
+    else                 groups['Older'].push(c);
+  }
+  return groups;
+}
+
+function renderSidebar(filter = '') {
+  const list = document.getElementById('conv-list');
+  const filtered = filter
+    ? conversations.filter(c => c.title.toLowerCase().includes(filter.toLowerCase()))
+    : conversations;
+
+  if (!filtered.length) {
+    list.innerHTML = '<div style="padding:20px 12px;color:#9ca3af;font-size:13px;text-align:center">No conversations yet</div>';
+    return;
+  }
+
+  const groups = groupConversations(filtered);
+  let html = '';
+  for (const [label, items] of Object.entries(groups)) {
+    if (!items.length) continue;
+    html += `<div class="section-label">${label}</div>`;
+    for (const c of items) {
+      const active = c.id === activeId ? 'active' : '';
+      const preview = (c.messages?.[0]?.content || '').slice(0, 42);
+      const letter  = c.title[0]?.toUpperCase() || '?';
+      const color   = avatarColor(c.id);
+      html += `
+        <div class="conv-item ${active}" onclick="openConversation('${c.id}')">
+          <div class="conv-avatar" style="background:${color}">${letter}</div>
+          <div class="conv-info">
+            <div class="conv-title">${esc(c.title)}</div>
+            <div class="conv-preview">${esc(preview)}</div>
+          </div>
+          <div class="conv-time">${fmtTime(c.created_at)}</div>
+        </div>`;
+    }
+  }
+  list.innerHTML = html;
+}
+
+function filterConversations(val) { renderSidebar(val); }
+
+// ── Conversation actions ───────────────────────────────────────────────────
+function openConversation(id) {
+  const conv = conversations.find(c => c.id === id);
+  if (!conv) return;
+  activeId = id;
+  document.getElementById('chat-title').textContent = conv.title;
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = '';
+  for (const m of conv.messages) appendMessage(m.role, m.content, m.timestamp);
+  renderSidebar();
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function newConversation() {
+  activeId = null;
+  document.getElementById('chat-title').textContent = 'New Conversation';
+  document.getElementById('messages').innerHTML = `
+    <div class="empty-state" id="empty-state">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.5">
+        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.14"/>
+        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.14"/>
+      </svg>
+      <p>Ask anything to start your research</p>
+    </div>`;
+  renderSidebar();
+}
+
+async function deleteAll() {
+  if (!confirm('Delete all conversations? This cannot be undone.')) return;
+  await fetch('/api/conversations', { method: 'DELETE' });
+  conversations = [];
+  activeId = null;
+  newConversation();
+}
+
+// ── Messages ───────────────────────────────────────────────────────────────
+function appendMessage(role, content, timestamp) {
+  const msgs = document.getElementById('messages');
+  document.getElementById('empty-state')?.remove();
+
+  const ts   = timestamp ? msgTime(timestamp) : msgTime(new Date().toISOString());
+  const isUser = role === 'user';
+  const div  = document.createElement('div');
+  div.className = `msg-row ${isUser ? 'user' : 'ai'}`;
+
+  if (isUser) {
+    div.innerHTML = `
+      <div class="avatar user">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </div>
+      <div class="msg-body">
+        <div class="bubble">${esc(content)}</div>
+        <div class="msg-meta"><span class="msg-time">${ts}</span></div>
+      </div>`;
+  } else {
+    const html = typeof marked !== 'undefined' ? marked.parse(content) : esc(content);
+    div.innerHTML = `
+      <div class="avatar ai">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.14"/>
+          <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.14"/>
+        </svg>
+      </div>
+      <div class="msg-body">
+        <div class="bubble">${html}</div>
+        <div class="msg-meta">
+          <span class="msg-time">${ts}</span>
+          <div class="msg-actions">
+            <button class="action-btn" onclick="copyText(this)" title="Copy">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+            <button class="action-btn" title="Like">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/>
+                <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+              </svg>
+            </button>
+            <button class="action-btn" title="Dislike">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/>
+                <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function setStatus(msg, color) {
+  const msgs = document.getElementById('messages');
+  document.getElementById('empty-state')?.remove();
+  let el = document.getElementById('__status');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '__status';
+    el.className = 'status-row';
+    msgs.appendChild(el);
+  }
+  const spinnerHtml = color ? '' : '<div class="spinner"></div>';
+  const style = color ? ` style="color:${color};font-weight:600"` : '';
+  el.innerHTML = `${spinnerHtml}<span${style}>${esc(msg)}</span>`;
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function clearStatus() {
+  document.getElementById('__status')?.remove();
+}
+
+function copyText(btn) {
+  const text = btn.closest('.msg-body').querySelector('.bubble').innerText;
+  navigator.clipboard.writeText(text).catch(() => {});
+}
+
+// ── Send ───────────────────────────────────────────────────────────────────
+async function sendMessage() {
+  if (busy) return;
+  const input = document.getElementById('text-input');
+  const query = input.value.trim();
+  if (!query) return;
+
+  input.value = '';
+  input.style.height = '';
+  busy = true;
+  document.getElementById('send-btn').disabled = true;
+
+  appendMessage('user', query, new Date().toISOString());
+
+  try {
+    const res = await fetch('/api/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, conversation_id: activeId }),
+    });
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      let eventName = '';
+      for (const line of lines) {
+        if (line.startsWith('event: '))      eventName = line.slice(7).trim();
+        else if (line.startsWith('data: ')) {
+          try {
+            const data = JSON.parse(line.slice(6));
+            handleSSE(eventName, data);
+          } catch {}
+        }
+      }
+    }
+  } catch (e) {
+    clearStatus();
+    appendMessage('assistant', `An error occurred: ${e.message}`, new Date().toISOString());
+  } finally {
+    busy = false;
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+const ROUTE_LABELS = {
+  PDF_QA:        '📄 PDF QA',
+  WEB_SEARCH:    '🌐 Web Search',
+  RESEARCH:      '🔬 Research',
+  MEMORY_LOOKUP: '🧠 Memory Lookup',
+  CHAT:          '💬 Chat',
+};
+
+function handleSSE(name, data) {
+  if (name === 'status') {
+    setStatus(data.message);
+  } else if (name === 'route') {
+    const label = ROUTE_LABELS[data.route] || data.route;
+    setStatus(`Route: ${label}`);
+  } else if (name === 'confidence') {
+    const icon  = data.level === 'HIGH' ? '⚡' : '🔍';
+    const color = data.level === 'HIGH' ? '#16a34a' : '#b45309';
+    const dist  = data.distance != null ? ` (dist: ${data.distance})` : '';
+    setStatus(`${icon} Confidence: ${data.level}${dist}`, color);
+  } else if (name === 'tasks') {
+    setStatus(`Planning: ${data.tasks.length} tasks identified`);
+  } else if (name === 'done') {
+    clearStatus();
+    appendMessage('assistant', data.report, new Date().toISOString());
+    activeId = data.conversation_id;
+    fetchConversations().then(() => {
+      const conv = conversations.find(c => c.id === data.conversation_id);
+      if (conv) document.getElementById('chat-title').textContent = conv.title;
+    });
+  } else if (name === 'error') {
+    clearStatus();
+    appendMessage('assistant', `Error: ${data.message}`, new Date().toISOString());
+  }
+}
+
+// ── PDF upload ─────────────────────────────────────────────────────────────
+async function uploadPDF(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const status = document.getElementById('pdf-status');
+  status.textContent = `Uploading ${file.name}…`;
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const res  = await fetch('/api/pdf', { method: 'POST', body: form });
+    const data = await res.json();
+    status.textContent = `✓ ${data.filename} — ${data.chunks} chunks ingested`;
+    setTimeout(() => { status.textContent = ''; }, 4000);
+  } catch (e) {
+    status.textContent = `Upload failed: ${e.message}`;
+  }
+  input.value = '';
+}
+
+// ── Keyboard / resize ──────────────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = '';
+  el.style.height = Math.min(el.scrollHeight, 130) + 'px';
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+async function fetchConversations() {
+  try {
+    const res = await fetch('/api/conversations');
+    conversations = await res.json();
+    renderSidebar();
+  } catch {}
+}
+
+fetchConversations();
+</script>
+</body>
+</html>
