@@ -14,7 +14,7 @@ def planner_agent(query: str) -> list[str]:
         Rules:
         - Return ONLY a Python list of strings
         - Keep tasks concise and specific
-        - Cover different aspects of the query
+        - Plan at most 3 to 4 high-level, critical tasks to cover the query
         - No explanation, only list
 
         Example:
@@ -34,6 +34,8 @@ def planner_agent(query: str) -> list[str]:
 
     try:
         tasks = eval(response)  # simple parsing (we’ll improve later)
-        return tasks if isinstance(tasks, list) else [query]
+        if isinstance(tasks, list):
+            return [t for t in tasks if isinstance(t, str)][:4]
+        return [query]
     except:
         return [query]

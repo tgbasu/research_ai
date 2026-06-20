@@ -22,17 +22,26 @@ def get_model() -> str:
     if os.getenv("GEMINI_API_KEY"):
         return "gemini/gemini-pro"
 
-    # Default → local
-    return "ollama/llama3.2"
+    # Default → local OpenAI-compatible server (llama-server)
+    return "openai/local-model"
 
 
 def generate(messages: list[dict]) -> str:
     model = get_model()
 
-    response = completion(
-        model=model,
-        messages=messages,
-        temperature=0.3,
-    )
+    kwargs = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.3,
+    }
+
+    # If it's a local OpenAI-compatible server and we don't have keys, configure it
+    if model.startswith("openai/"):
+        api_base = os.getenv("OPENAI_API_BASE") or "http://127.0.0.1:11434/v1"
+        kwargs["api_base"] = api_base
+        if not os.getenv("OPENAI_API_KEY"):
+            kwargs["api_key"] = "dummy"
+
+    response = completion(**kwargs)
 
     return response["choices"][0]["message"]["content"]

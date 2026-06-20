@@ -10,14 +10,14 @@ from utils.vector_memory import VectorMemory
 pdf_tool = PDFTool()
 vector_memory = VectorMemory()
 
-text = pdf_tool.extract_text("sample.pdf")
+text = pdf_tool.extract_text("ResearchAI-Overview.pdf")
 
 chunks = chunk_text(text)
 
 print(f"Chunks created: {len(chunks)}")
 
 vector_memory.add_pdf_chunks(
-    "sample.pdf",
+    "ResearchAI-Overview.pdf",
     chunks
 )
 

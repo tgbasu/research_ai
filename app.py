@@ -37,7 +37,7 @@ CONVERSATIONS_FILE = Path("db/conversations.json")
 def load_conversations() -> list:
     if CONVERSATIONS_FILE.exists():
         try:
-            return json.loads(CONVERSATIONS_FILE.read_text())
+            return json.loads(CONVERSATIONS_FILE.read_text(encoding="utf-8"))
         except Exception:
             return []
     return []
@@ -45,7 +45,7 @@ def load_conversations() -> list:
 
 def save_conversations(convs: list) -> None:
     CONVERSATIONS_FILE.parent.mkdir(exist_ok=True)
-    CONVERSATIONS_FILE.write_text(json.dumps(convs, indent=2))
+    CONVERSATIONS_FILE.write_text(json.dumps(convs, indent=2), encoding="utf-8")
 
 
 def _persist(convs, conv_id, query, report, now):
@@ -88,7 +88,7 @@ def _finish(conv_id, query, report, route, approved=True, scores=None, overall=N
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    return HTMLResponse(Path("ui/index.html").read_text())
+    return HTMLResponse(Path("ui/index.html").read_text(encoding="utf-8"))
 
 
 @app.get("/api/conversations")
@@ -105,7 +105,9 @@ def delete_conversations():
 @app.post("/api/pdf")
 async def upload_pdf(file: UploadFile = File(...)):
     content = await file.read()
-    tmp = Path(f"/tmp/{file.filename}")
+    tmp_dir = Path("tmp")
+    tmp_dir.mkdir(exist_ok=True)
+    tmp = tmp_dir / file.filename
     tmp.write_bytes(content)
     result = pdf_tool.ingest(str(tmp))
     return {
@@ -144,7 +146,7 @@ async def research(req: ResearchRequest):
                 None, lambda: classify_query(query, has_pdf, has_research, vector_memory)
             )
             yield sse("route", {"route": route})
-            print(f"[router] {route!r} ← {query!r}")
+            print(f"[router] {route!r} <- {query!r}")
 
             # ── PDF_QA ────────────────────────────────────────────────────
             if route == "PDF_QA":
@@ -160,7 +162,7 @@ async def research(req: ResearchRequest):
                         None, lambda: classify_query(query, False, has_research, vector_memory)
                     )
                     yield sse("route", {"route": route})
-                    print(f"[router] PDF miss → re-routed to {route!r}")
+                    print(f"[router] PDF miss -> re-routed to {route!r}")
                     # Do NOT return — fall through to the correct route handler below
                 else:
                     context = "\n\n".join(c["content"] for c in pdf_chunks)
@@ -210,12 +212,14 @@ async def research(req: ResearchRequest):
             # ── MEMORY_LOOKUP ─────────────────────────────────────────────
             if route == "MEMORY_LOOKUP":
                 yield sse("status", {"message": "Searching research memory..."})
-                docs = await loop.run_in_executor(None, lambda: vector_memory.search(query, k=3))
+                docs = await loop.run_in_executor(None, lambda: vector_memory.search(query, k=2))
 
                 if not docs:
                     report = "No previous research found on this topic. Ask me to research it."
                 else:
-                    context = "\n\n".join(docs)
+                    # Truncate each document to 4000 characters to avoid local LLM context limits
+                    truncated_docs = [d[:4000] + "\n[Content Truncated...]" if len(d) > 4000 else d for d in docs]
+                    context = "\n\n".join(truncated_docs)
                     yield sse("status", {"message": "Composing answer from memory..."})
                     report = await loop.run_in_executor(None, lambda: generate([
                         {"role": "system", "content": (
@@ -255,14 +259,16 @@ async def research(req: ResearchRequest):
                 if confidence == "HIGH":
                     # Answer exists in vector DB — skip pipeline, just write it nicely
                     yield sse("status", {"message": "Found in memory — formatting answer..."})
-                    memory_context = "\n\n".join(h["content"] for h in memory_hits)
+                    # Use top 2 hits and truncate to 4000 chars to avoid local LLM context limits
+                    truncated_hits = [h["content"][:4000] + "\n[Content Truncated...]" if len(h["content"]) > 4000 else h["content"] for h in memory_hits[:2]]
+                    memory_context = "\n\n".join(truncated_hits)
                     report = await loop.run_in_executor(
                         None, lambda: writer_agent(memory_context, query)
                     )
 
                     # Append memory source references
                     lines = ["\n\n---\n\n## Sources\n"]
-                    for i, hit in enumerate(memory_hits, 1):
+                    for i, hit in enumerate(memory_hits[:2], 1):
                         raw_lines = [l.strip() for l in hit["content"].strip().splitlines() if l.strip()]
                         try:
                             q_idx = next(j for j, l in enumerate(raw_lines) if l.lower().startswith("query:"))
